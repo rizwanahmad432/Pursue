@@ -1,0 +1,250 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id                       String   @id @default(cuid())
+  name                     String
+  email                    String   @unique
+  password                 String?
+  googleId                 String?  @unique
+  provider                 String   @default("local")
+  isEmailVerified          Boolean  @default(false)
+  refreshToken             String?
+  selectedCvThemeId        String?
+  selectedCvTheme          Theme?   @relation("StudentSelectedCvTheme", fields: [selectedCvThemeId], references: [id], onDelete: SetNull)
+  selectedPortfolioThemeId String?
+  selectedPortfolioTheme   Theme?          @relation("StudentSelectedPortfolioTheme", fields: [selectedPortfolioThemeId], references: [id], onDelete: SetNull)
+  portfolioSlug            String?         @unique
+  isPortfolioPublished     Boolean         @default(false)
+  profile                  StudentProfile?
+  outreachEmails           OutreachEmail[]
+  scholarshipMatches       ScholarshipMatch[]
+  scholarshipEmailDrafts   ScholarshipEmailDraft[]
+  gmailAccessToken         String?
+  gmailRefreshToken        String?
+  gmailTokenExpiresAt      DateTime?
+  isGmailConnected         Boolean         @default(false)
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+}
+
+model StudentProfile {
+  id           String        @id @default(uuid())
+  studentId    String        @unique
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  headline     String?
+  bio          String?
+  photoUrl           String?
+  photoPublicId      String?
+  uploadedCvUrl      String?
+  uploadedCvPublicId String?
+  useUploadedCv      Boolean       @default(false)
+  linkedinUrl        String?
+  githubUrl    String?
+  websiteUrl   String?
+  phone        String?
+  address      String?
+  skills       String[]      @default([])
+  currentStep  Int           @default(1)
+  targetDegree String?
+  targetField  String?
+  targetCountry String?
+  scholarshipDegreeLevels   String[]  @default([])
+  scholarshipPreferencesSet Boolean   @default(false)
+  education    Education[]
+  experience   Experience[]
+  projects     Project[]
+  publications Publication[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Education {
+  id               String         @id @default(uuid())
+  studentProfileId String
+  studentProfile   StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  institution      String
+  degree           String
+  fieldOfStudy     String?
+  startDate        DateTime
+  endDate          DateTime?
+  description      String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model Experience {
+  id               String         @id @default(uuid())
+  studentProfileId String
+  studentProfile   StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  company          String
+  role             String
+  startDate        DateTime
+  endDate          DateTime?
+  description      String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model Project {
+  id               String         @id @default(uuid())
+  studentProfileId String
+  studentProfile   StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  title            String
+  description      String?
+  techStack        String[]       @default([])
+  projectUrl       String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model Publication {
+  id               String         @id @default(uuid())
+  studentProfileId String
+  studentProfile   StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  title            String
+  venue            String?
+  year             Int?
+  link             String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model Theme {
+  id              String   @id @default(uuid())
+  name            String
+  type            String
+  previewImageUrl String?
+  isDefault       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  selectedByCvStudents        Student[] @relation("StudentSelectedCvTheme")
+  selectedByPortfolioStudents Student[] @relation("StudentSelectedPortfolioTheme")
+}
+
+model OtpVerification {
+  id        String   @id @default(uuid())
+  email     String
+  otp       String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
+model Professor {
+  id                String   @id @default(uuid())
+  openAlexId        String?  @unique
+  name              String
+  email             String?
+  university        String
+  country           String
+  department        String?
+  title             String?
+  bio               String?
+  photoUrl          String?
+  websiteUrl        String?
+  googleScholarUrl  String?
+  researchInterests String[] @default([])
+  researchFields    String[] @default([])
+  papers            Paper[]
+  outreachEmails    OutreachEmail[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([university])
+  @@index([country])
+  @@index([name])
+}
+
+model Paper {
+  id          String    @id @default(uuid())
+  professorId String
+  professor   Professor @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  title       String
+  year        Int?
+  venue       String?
+  link        String?
+  abstract    String?
+  citations   Int?
+  source      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([professorId])
+  @@index([year])
+}
+
+model OutreachEmail {
+  id             String    @id @default(uuid())
+  studentId      String
+  student        Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  professorId    String
+  professor      Professor @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  subject        String
+  body           String    @db.Text
+  status         String    @default("drafted") // drafted | sent | replied | no_response
+  gmailThreadId  String?
+  gmailMessageId String?
+  repliedAt      DateTime?
+  generatedAt    DateTime  @default(now())
+  sentAt         DateTime?
+  lastEditedAt   DateTime  @updatedAt
+
+  @@index([studentId])
+  @@index([professorId])
+  @@index([status])
+  @@index([gmailThreadId])
+}
+
+model ScholarshipMatch {
+  id                     String   @id @default(uuid())
+  studentId              String
+  student                Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title                  String
+  description            String   @db.Text
+  aiSummary              String?  @db.Text
+  deadline               String?
+  scholarshipDegreeLevel String?
+  sourceUrl              String
+  country                String?
+  field                  String?
+  degree                 String?
+  foundAt                DateTime @default(now())
+  isRead                 Boolean  @default(false)
+  isDismissed            Boolean  @default(false)
+  scholarshipEmailDrafts ScholarshipEmailDraft[]
+
+  @@index([studentId])
+  @@index([foundAt])
+  @@index([studentId, isDismissed])
+}
+
+model ScholarshipEmailDraft {
+  id                 String           @id @default(uuid())
+  studentId          String
+  student            Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  scholarshipMatchId String
+  scholarshipMatch   ScholarshipMatch @relation(fields: [scholarshipMatchId], references: [id], onDelete: Cascade)
+  subject            String
+  body               String           @db.Text
+  status             String           @default("drafted") // drafted | sent
+  generatedAt        DateTime         @default(now())
+  lastEditedAt       DateTime         @updatedAt
+
+  @@index([studentId])
+  @@index([scholarshipMatchId])
+  @@index([status])
+}
+

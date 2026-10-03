@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "StudentProfile" ADD COLUMN IF NOT EXISTS "photoPublicId" TEXT,
+ADD COLUMN IF NOT EXISTS "uploadedCvUrl" TEXT,
+ADD COLUMN IF NOT EXISTS "uploadedCvPublicId" TEXT,
+ADD COLUMN IF NOT EXISTS "useUploadedCv" BOOLEAN NOT NULL DEFAULT false;
